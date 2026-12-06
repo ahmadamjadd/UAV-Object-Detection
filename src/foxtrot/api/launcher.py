@@ -21,6 +21,7 @@ import webbrowser
 
 import uvicorn
 
+from foxtrot.container import in_container
 from foxtrot.execution.supervisor import SupervisorLimits
 from foxtrot.persistence.database import initialize_database
 
@@ -29,6 +30,9 @@ from .security import new_session_token
 from .settings import RedactingFilter
 
 HOST = "127.0.0.1"  # loopback only; deliberately not configurable
+# Inside the Docker image only: listen on the container's network, which Docker publishes to
+# this computer's 127.0.0.1 (compose.yaml). Host and Origin checks stay loopback-only.
+CONTAINER_HOST = "0.0.0.0"
 WORKER_ALREADY_RUNNING = 2
 
 
@@ -105,7 +109,8 @@ def main(argv=None) -> int:
         logging.getLogger(name).addFilter(redactor)
 
     worker = None if arguments.no_worker else start_worker(arguments)
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=arguments.port, log_level="warning",
+    server = uvicorn.Server(uvicorn.Config(app, host=CONTAINER_HOST if in_container() else HOST,
+                                           port=arguments.port, log_level="warning",
                                            access_log=False, lifespan="off"))
     url = f"http://{HOST}:{arguments.port}/"
 
@@ -127,6 +132,9 @@ def main(argv=None) -> int:
             webbrowser.open(url)
 
     threading.Thread(target=announce, daemon=True).start()
+    # SIGTERM (e.g. "docker stop") must run the same clean shutdown as Ctrl+C: uvicorn re-raises
+    # the signal after closing the website, and the default action would skip the cleanup below.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         # Handles SIGINT/SIGTERM by shutting the website down gracefully. uvicorn
         # then re-raises Ctrl+C, and exits by itself if it cannot bind the port.

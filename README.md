@@ -18,6 +18,25 @@ DVC keeps dataset versions; the original command-line pipeline still works uncha
 
 ## Start
 
+### With Docker (recommended for teammates)
+
+Nothing else to install: no Python, Node or libraries. Needs Docker 23+ on an x86_64 computer.
+
+```bash
+git clone https://github.com/ahmadamjadd/UAV-Object-Detection.git
+cd UAV-Object-Detection
+git checkout foundation-h4-h7
+docker compose up --build
+```
+
+Open http://127.0.0.1:8765. Your data stays in a Docker volume between restarts and updates.
+Background photos go in `docker/backgrounds/`, datasets to import in `docker/import/`.
+NVIDIA GPU: add `-f compose.yaml -f compose.gpu.yaml` after installing the NVIDIA Container
+Toolkit. Everything (GPU, backups, troubleshooting, how the image is built) is in
+[DOCKER.md](DOCKER.md).
+
+### Without Docker
+
 ```bash
 .venv/bin/foxtrot --workspace ~/foxtrot-workspace-v1 --pipeline-adapter ultralytics
 ```
@@ -39,6 +58,7 @@ environment (Python 3.14, locked dependencies) is described in
 
 | Topic | Document |
 | --- | --- |
+| Running with Docker, and how the container is built | [DOCKER.md](DOCKER.md) |
 | Using the website, API overview | [docs/application.md](docs/application.md) |
 | Training, models, settings, early stopping, GPU | [docs/training.md](docs/training.md) |
 | Generating datasets | [docs/generation.md](docs/generation.md) |
@@ -68,6 +88,7 @@ environment (Python 3.14, locked dependencies) is described in
 | `src/data_generation/`, `src/train.py`, `src/split_dataset.py`, `src/test.py`, `src/class_names.py` | Original pipeline and generator (protected: the website runs the generator unchanged) |
 | `params.yaml`, `dvc.yaml`, `dvc.lock`, `.dvc/`, `data/` | Original DVC pipeline, its settings and data (protected) |
 | `pyproject.toml`, `requirements.txt`, `requirements-dev.in` | Package definition and locked dependencies |
+| `Dockerfile`, `compose.yaml`, `compose.gpu.yaml`, `.dockerignore`, `docker/` | Docker image, how to run it, optional GPU, folders shared with the container ([DOCKER.md](DOCKER.md)) |
 
 ## Checks
 

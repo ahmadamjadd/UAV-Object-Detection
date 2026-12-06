@@ -121,6 +121,17 @@ class LauncherTests(unittest.TestCase):
         with worker_lock(self.runtime / "worker.lock"):
             pass
 
+    # "docker stop" and service managers send SIGTERM: the same clean shutdown as Ctrl+C.
+    def test_sigterm_stops_website_and_worker_cleanly(self):
+        process = self.launch("--pipeline-adapter", "fixture")
+        self.wait_for(lambda: self.request("GET", "/api/health")["status"] == "ok")
+        self.wait_for(lambda: (self.runtime / "worker.lock").exists())
+        process.send_signal(signal.SIGTERM)
+        _, stderr = process.communicate(timeout=30)
+        self.assertEqual(process.returncode, 0, stderr.decode())
+        with worker_lock(self.runtime / "worker.lock"):  # the worker is gone too
+            pass
+
     def test_port_in_use_is_reported(self):
         with socket.socket() as busy:
             busy.bind(("127.0.0.1", self.port))

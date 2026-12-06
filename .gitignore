@@ -16,3 +16,7 @@ __pycache__/
 /src/data_generation/res/letters[0-9]*/
 /weights/
 /*.pt
+/docker/backgrounds/*
+!/docker/backgrounds/README.txt
+/docker/import/*
+!/docker/import/README.txt

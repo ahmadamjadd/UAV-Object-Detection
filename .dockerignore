@@ -1,0 +1,14 @@
+# Only what the image needs is sent to Docker. Data, secrets, environments and history stay out.
+*
+!requirements.txt
+!pyproject.toml
+!README.md
+!src/
+!frontend/
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.egg-info
+**/.env
+**/*.pt
+src/data_generation/res/letters[0-9]*

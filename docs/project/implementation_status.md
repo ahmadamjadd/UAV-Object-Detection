@@ -82,6 +82,35 @@ At the user's request ("remove every file not required … make everything tidy"
   (coverage 39/13, GPU status), plan status, screens and acceptance status.
 - Verified: `.venv/bin/python -B scripts/verify_baseline.py` **297/297 passed** (277.7 s), **1,216 protected files unchanged**; frontend type check (no unused code) and build pass; all Markdown links resolve.
 
+## Docker packaging — 6 December 2026
+
+At the user's request ("containerize everything using docker so people can just run it ... and
+create a separate readme explaining how you did it"): `Dockerfile` (Node 22.17.0 interface stage →
+Python 3.14.4-slim; lock installed with `--require-hashes`, locked setuptools first; BuildKit pip
+cache mount plus an optional `pip-cache` build context; apt over HTTPS with retries; non-root user
+`foxtrot`), `.dockerignore` (whitelist), `compose.yaml` (127.0.0.1-only port, `workspace` volume,
+read-only `docker/backgrounds` → `/app/data/raw` and `docker/import` → `/data/import`, init,
+60 s stop grace, 2 GB shm, healthcheck), `compose.gpu.yaml`, `docker/` folders, DOCKER.md.
+
+Code: `src/foxtrot/container.py` (`FOXTROT_IN_CONTAINER=1` and a container marker file both
+required); launcher binds 0.0.0.0 only in the container (Host/Origin/session checks unchanged);
+`persistence/processes.py` treats a process from another PID namespace as dead only in the container
+(the earlier container is gone; reconciliation holds the workspace worker lease); launcher maps
+SIGTERM to the Ctrl+C path (a real bug for any SIGTERM: the worker was left running, shown by the new
+test failing without the fix); GPU message names missing container GPU access. Tests:
+`tests/test_container.py` (2) and a SIGTERM launcher test; 302/302 on the host.
+
+Verified on this machine (CPU; image 7.4 GB): setup check; page, health, Host/Origin/token refusals,
+not reachable from the LAN address; weights download, generation from the shared backgrounds,
+2-epoch YOLO training, evaluation and MLflow upload inside the container; `docker compose stop`
+exits 0 in 1 s; `docker compose kill` mid-training then restart marks the job interrupted
+(owner_stopped, resumable, no hold) and new training runs; 302/302 tests inside the image.
+Build notes: this network was very slow and Docker-bridge downloads were briefly corrupted
+(Hash Sum mismatch / bad record mac), later fine; the build reused the host pip cache. Not
+verified: Docker with GPU (NVIDIA Container Toolkit not installed; needs sudo), Docker Desktop on
+Windows/macOS, a second computer. The host GPU itself now works with PyTorch (driver loads after a
+reboot). Committed and pushed on 6 December 2026 at the user's request; 302/302, 1,216 protected files unchanged.
+
 ## Implemented work
 
 | Area / paths | Current outcome |
@@ -379,8 +408,9 @@ Base `349954e` on `main`. Branch `foundation-h4-h7` (GitHub): `f60b96d` foundati
 
 ## Exact next proposed action
 
-Everything is committed and pushed on `foundation-h4-h7` (GitHub); `main` is unmerged. Next, when
-the user wants: merge into `main` (needs explicit approval), a training run on a working NVIDIA GPU
-once the driver loads, the two-computer pilot, and real labeled flight images.
+Docker packaging (6 December 2026) is committed and pushed on `foundation-h4-h7`. Next, when the
+user wants: install the NVIDIA Container Toolkit (sudo) and verify
+`compose.gpu.yaml`; a training run on the now-working GPU; merge into `main` (needs approval);
+the two-computer pilot (Docker makes it easy); real labeled flight images.
 
 Open items: GPU training, other operating systems and Docker unverified; second-machine install deferred to Docker; ambiguous ownership remains held for V7 recovery; uploads only run while Foxtrot is open.

@@ -9,6 +9,8 @@ from enum import StrEnum
 import os
 from pathlib import Path
 
+from foxtrot.container import in_container
+
 
 # Whether a recorded process is still running.
 class Liveness(StrEnum):
@@ -63,14 +65,16 @@ def capture_process_identity(pid: int) -> ProcessIdentity:
     return ProcessIdentity(pid, "|".join((boot, namespace, snapshot.start)))
 
 
-# Dead if recorded in another boot; unknown if in another namespace.
+# Dead if recorded in another boot; unknown if in another namespace. In the Docker image another
+# namespace means an earlier container: it is gone with all its processes (recovery only runs while
+# holding the workspace's worker lease, so no other container is using this workspace).
 def _identity_context(identity: ProcessIdentity) -> Liveness | None:
     boot, namespace, _ = identity.start_id.split("|")
     current_boot, current_namespace = _context()
     if boot != current_boot:
         return Liveness.DEAD
     if namespace != current_namespace:
-        return Liveness.UNKNOWN
+        return Liveness.DEAD if in_container() else Liveness.UNKNOWN
     return None
 
 

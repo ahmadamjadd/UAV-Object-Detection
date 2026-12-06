@@ -111,7 +111,9 @@ Upgrade = stop Foxtrot (so no job is running), update the checkout, reinstall fr
 
 ## Not yet verified (documented, not claimed)
 
-- Other operating systems, ARM and Docker.
+- Other operating systems and ARM. Docker (DOCKER.md) is verified on this Ubuntu x86_64 machine on the
+  CPU: full workflow, clean stop, crash recovery, and 302/302 tests inside the image. Docker with a GPU
+  (NVIDIA Container Toolkit), Docker Desktop on Windows/macOS and a second computer are not verified yet.
 - **GPU training**: device choice, detection and refusal are implemented and tested; a
   real run on a working GPU is pending (the development laptop's NVIDIA driver is not
   loaded under Secure Boot).

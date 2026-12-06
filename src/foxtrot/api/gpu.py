@@ -12,6 +12,8 @@ import subprocess
 import sys
 import threading
 
+from foxtrot.container import in_container
+
 _PROBE = r"""
 import json, warnings
 warnings.filterwarnings("ignore")
@@ -34,6 +36,9 @@ def _no_gpu_reason(cuda_build: str | None) -> str:
     if not cuda_build:
         return "No GPU available: this PyTorch build is CPU-only. Training runs on the CPU."
     smi = shutil.which("nvidia-smi")
+    if smi is None and in_container():
+        return ("No GPU available: this container was started without GPU access. On a computer with an NVIDIA "
+                "GPU, install the NVIDIA Container Toolkit and start with compose.gpu.yaml (see DOCKER.md).")
     if smi is None:
         return "No GPU available: no NVIDIA GPU driver was found. Training runs on the CPU."
     try:

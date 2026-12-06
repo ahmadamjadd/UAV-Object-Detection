@@ -1,0 +1,27 @@
+# Run Foxtrot with Docker:  docker compose up --build   then open http://127.0.0.1:8765
+# NVIDIA GPU:               docker compose -f compose.yaml -f compose.gpu.yaml up --build
+# See DOCKER.md.
+name: foxtrot
+
+services:
+  foxtrot:
+    build: .
+    image: foxtrot-local:0.9.0
+    platform: linux/amd64   # the locked libraries are built for x86_64
+    command: ["foxtrot", "--workspace", "/workspace", "--pipeline-adapter", "ultralytics",
+              "--no-browser", "--port", "${FOXTROT_PORT:-8765}"]
+    environment:
+      FOXTROT_PORT: "${FOXTROT_PORT:-8765}"
+    ports:
+      # Published to this computer only. Never remove the 127.0.0.1: the app has no login.
+      - "127.0.0.1:${FOXTROT_PORT:-8765}:${FOXTROT_PORT:-8765}"
+    volumes:
+      - workspace:/workspace                                  # all jobs, datasets, weights, settings
+      - ${FOXTROT_BACKGROUNDS:-./docker/backgrounds}:/app/data/raw:ro   # background photos for the generator
+      - ${FOXTROT_IMPORT:-./docker/import}:/data/import:ro              # datasets you want to import
+    init: true              # a tiny init process forwards stop signals and reaps child processes
+    stop_grace_period: 60s  # let a running training stop cleanly
+    shm_size: "2gb"         # PyTorch data-loader workers need shared memory
+
+volumes:
+  workspace:
