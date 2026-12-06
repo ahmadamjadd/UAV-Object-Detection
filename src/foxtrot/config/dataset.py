@@ -28,6 +28,17 @@ class DatasetMetadata(BaseModel):
 
     validation_status: Literal["pending", "valid", "invalid"] = "pending"
 
+    # V4: what the dataset is for. "training" datasets train models; "validation" and
+    # "test" hold labeled real images that only score models. Test data is the final,
+    # held-out check: it is never trained on and never offered as a tuning objective.
+    role: Literal["training", "validation", "test"] = "training"
+
+    # V4: final test data is reserved for the last, honest check, so a tuning study may
+    # never use it as its objective. Validation data may be used.
+    def can_be_tuning_objective(self) -> bool:
+        return self.role != "test"
+
+    # Class names must be non-blank and unique.
     @field_validator("class_names")
     @classmethod
     def check_class_names(cls, names: tuple[str, ...]) -> tuple[str, ...]:
@@ -37,6 +48,7 @@ class DatasetMetadata(BaseModel):
             raise ValueError("Class names must be unique")
         return names
 
+    # A split folder must be a safe path inside the dataset.
     @field_validator("train_images_ref", "validation_images_ref")
     @classmethod
     def check_split_reference(cls, value: str) -> str:
